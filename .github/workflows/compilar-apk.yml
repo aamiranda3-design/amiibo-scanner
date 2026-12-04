@@ -1,0 +1,34 @@
+name: Compilar Amiibo Scanner
+on:
+  push:
+    paths:
+      - 'Amiibo_Scanner_Hibrido.zip'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Preparar Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - name: Descomprimir proyecto
+        run: unzip -q Amiibo_Scanner_Hibrido.zip
+      - name: Compilar APK
+        run: gradle -p AmiiboHybrid :app:assembleDebug --no-daemon
+      - name: Preparar descarga
+        run: cp AmiiboHybrid/app/build/outputs/apk/debug/app-debug.apk AmiiboScanner.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmiiboScanner
+          path: AmiiboScanner.apk
+          if-no-files-found: error
